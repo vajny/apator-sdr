@@ -158,6 +158,16 @@ def _opt(opts: dict, key: str, fallback):
     return v
 
 
+def _as_bool(v) -> bool:
+    if isinstance(v, str):
+        return v.strip().lower() not in ("0", "false", "no", "off")
+    return bool(v)
+
+
+def crc_repair_enabled() -> bool:
+    return _as_bool(_opt(SETTINGS, "crc_repair", True))
+
+
 def persist_devices() -> None:
     rows: dict[str, dict] = {}
     for ident, meta in DEVICES.items():
@@ -195,6 +205,7 @@ def persist_devices() -> None:
             "frequency": _opt(opts, "frequency", SETTINGS.get("frequency") or "868.95M"),
             "gain": _opt(opts, "gain", SETTINGS.get("gain") or "17.9"),
             "sample_rate": _opt(opts, "sample_rate", SETTINGS.get("sample_rate") or "1024k"),
+            "crc_repair": _as_bool(_opt(opts, "crc_repair", crc_repair_enabled())),
             "devices": devices_as_options(),
         }
     }).encode()
@@ -419,7 +430,7 @@ def decode_bits(bits: str) -> dict | None:
             rec["bit_offset"] = off
             if rec["crc_ok"]:
                 return annotate(rec)
-            fixed = repair_known(frame)
+            fixed = repair_known(frame) if crc_repair_enabled() else None
             if fixed:
                 fixed["bit_offset"] = off
                 return annotate(fixed)
@@ -719,6 +730,8 @@ def load_latest() -> None:
         try:
             rec = json.loads(line)
         except json.JSONDecodeError:
+            continue
+        if rec.get("repaired_bits") and not crc_repair_enabled():
             continue
         if rec.get("crc_ok") and rec.get("id") is not None:
             STATE[int(rec["id"])] = annotate(rec)
@@ -1145,6 +1158,7 @@ def load_settings() -> dict:
         "frequency": os.environ.get("FREQUENCY", "868.95M"),
         "gain": os.environ.get("GAIN", "17.9"),
         "sample_rate": os.environ.get("SAMPLE_RATE", "1024k"),
+        "crc_repair": os.environ.get("CRC_REPAIR", "true"),
         "web_port": int(os.environ.get("WEB_PORT", "8099")),
         "mqtt_host": os.environ.get("MQTT_HOST", ""),
         "mqtt_port": int(os.environ.get("MQTT_PORT", "1883")),
@@ -1180,7 +1194,7 @@ def read_addon_options() -> dict:
 
 def merge_radio_options(s: dict) -> None:
     raw = read_addon_options()
-    for k in ("frequency", "gain", "sample_rate"):
+    for k in ("frequency", "gain", "sample_rate", "crc_repair"):
         if k not in raw:
             continue
         v = raw[k]
@@ -1291,6 +1305,18 @@ def self_check() -> None:
         live = bytes.fromhex("ee6d56cd8ecd3fca2aa752387cf738c8f0bdf60f")
         live_fix = repair_known(live)
         assert live_fix and live_fix["id"] == 30731042 and live_fix["date"] == "2026-09-16", live_fix
+        broken_bits = "".join(f"{b:08b}" for b in broken)
+        prev_r = SETTINGS.get("crc_repair")
+        SETTINGS["crc_repair"] = "True"
+        on = decode_bits(broken_bits)
+        SETTINGS["crc_repair"] = "False"
+        off = decode_bits(broken_bits)
+        if prev_r is None:
+            SETTINGS.pop("crc_repair", None)
+        else:
+            SETTINGS["crc_repair"] = prev_r
+        assert on and on["crc_ok"] and on.get("repaired_bits"), on
+        assert not (off and off["crc_ok"]), off
         json_line = (
             '{"time":"2026-09-16T17:43:55","model":"Apator","codes":'
             '["{158}ee6956cd8ef13cbc87b15e0577f7380561bd4bd8"],"rssi":-11.4,"snr":30.8}'

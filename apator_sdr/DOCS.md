@@ -39,7 +39,7 @@ V logu hledej `usb_claim`, `No supported devices` nebo `rtl_433 skončil`. Zkus:
 - v addonu vypnout **Protection mode**
 - Settings → System → Hardware, že `rtl2838` / `usb` tam je
 
-CRC občas opravíme podle zadaného sériového čísla.
+CRC občas opravíme podle zadaného sériového čísla. Oprava může výjimečně pustit špatnou hodnotu (skok v historii) — pak v konfiguraci vypni **Oprava poškozených telegramů**.
 
 ## Lokálně (bez HA)
 

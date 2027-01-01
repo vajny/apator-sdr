@@ -8,6 +8,9 @@ configuration:
   sample_rate:
     name: Sample rate
     description: 250k fails USB start on this dongle. Keep 1024k.
+  crc_repair:
+    name: Repair damaged messages
+    description: Tries to fix 1-2 wrong bits in messages from your meters. This can occasionally let a wrong value through. Turn off if you see impossible jumps in history.
   devices:
     name: Meters
     description: Printed serial (301835244/1022 is fine). E-ITN30 = heat allocator, E-RM30 = water radio. MQTT entities are created only for this list.

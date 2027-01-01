@@ -32,11 +32,13 @@ options:
   frequency: "868.95M"
   gain: "17.9"
   sample_rate: "1024k"
+  crc_repair: true
   devices: []
 schema:
   frequency: str
   gain: list(17.9|19.2|7.1|-4.0|-9.9|auto)
   sample_rate: list(250k|512k|1024k)
+  crc_repair: bool
   devices:
     - serial: str
       name: str?

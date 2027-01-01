@@ -4,6 +4,10 @@ Všechny podstatné změny v Apator SDR. Formát [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+
+- Volba `crc_repair` (výchozí zapnuto): vypne opravu 1–2 bitů u poškozených telegramů, která občas pustí špatnou hodnotu do MQTT.
+
 ## [0.1.13] - 2026-09-17
 
 ### Fixed
